@@ -67,12 +67,15 @@ public class BridgeCarTrafficSummary {
 
 	static final String UNKNOWN = "unknown";
 
+	// since the bike network is separated from the main network, each bridge link has a corresponding bike link "<linkId>_bike"
+	static final String BIKE_LINK_SUFFIX = "_bike";
+
 	private static final Logger log = LogManager.getLogger(BridgeCarTrafficSummary.class);
 
 	public static void main(String[] args) throws IOException {
 		String outputFolderBefore = args.length >= 2 ? args[0] : "/Users/luchengqi/Documents/MATSimScenarios/Dresden/dresden-scenario/v1.1/output/10pct/before";
 		String outputFolderAfter = args.length >= 2 ? args[1] : "/Users/luchengqi/Documents/MATSimScenarios/Dresden/dresden-scenario/v1.1/output/10pct/after";
-		String shpFile = args.length >= 3 ? args[2] : "/Users/luchengqi/Documents/MATSimScenarios/Dresden/dresden-scenario/shp/ortsteile-dresden-only.shp";
+		String shpFile = args.length >= 3 ? args[2] : "/Users/luchengqi/Documents/matsim-scenarios/dresden/shp/ortsteile-dresden-only.shp";
 		double sampleSize = args.length == 4 ? Double.parseDouble(args[3]) : 0.1;
 
 		Network network = NetworkUtils.readNetwork(glob(Path.of(outputFolderBefore), "*output_network.xml.*").orElseThrow().toString());
@@ -226,8 +229,12 @@ public class BridgeCarTrafficSummary {
 		double lkwSouthToNorth = trucks.stream().mapToDouble(mode -> getDailyVolume(volumes, southToNorthLinkId, mode)).sum() / sampleSize;
 		double lkwNorthToSouth = trucks.stream().mapToDouble(mode -> getDailyVolume(volumes, northToSouthLinkId, mode)).sum() / sampleSize;
 
-		double bikeSouthToNorth = getDailyVolume(volumes, southToNorthLinkId, TransportMode.bike) / sampleSize;
-		double bikeNorthToSouth = getDailyVolume(volumes, northToSouthLinkId, TransportMode.bike) / sampleSize;
+		// bikes are running on the dedicated bike links (if such a link exists for the bridge); the original link is
+		// still checked, such that bridges outside the separated bike network are also covered
+		double bikeSouthToNorth = (getDailyVolume(volumes, southToNorthLinkId, TransportMode.bike)
+			+ getDailyVolume(volumes, getBikeLinkId(southToNorthLinkId), TransportMode.bike)) / sampleSize;
+		double bikeNorthToSouth = (getDailyVolume(volumes, northToSouthLinkId, TransportMode.bike)
+			+ getDailyVolume(volumes, getBikeLinkId(northToSouthLinkId), TransportMode.bike)) / sampleSize;
 
 		// total Kfz volume
 		countData.add(pkwSouthToNorth + lkwSouthToNorth + pkwNorthToSouth + lkwNorthToSouth);
@@ -264,6 +271,20 @@ public class BridgeCarTrafficSummary {
 		return v == null ? 0 : Arrays.stream(v).sum();
 	}
 
+	/**
+	 * @return the id of the bike link belonging to the given (car) link of a bridge
+	 */
+	private static Id<Link> getBikeLinkId(Id<Link> linkId) {
+		return Id.createLinkId(linkId.toString() + BIKE_LINK_SUFFIX);
+	}
+
+	/**
+	 * Checks whether the route contains the given bridge link, either the car link itself or its corresponding bike link.
+	 */
+	private static boolean containsBridgeLink(Set<Id<Link>> linksInTheRoute, Id<Link> linkId) {
+		return linksInTheRoute.contains(linkId) || linksInTheRoute.contains(getBikeLinkId(linkId));
+	}
+
 	private static List<Object> prepareRow(String bridgeName, List<Double> values, String caseName) {
 		List<Object> row = new ArrayList<>();
 		row.add(bridgeName);
@@ -281,39 +302,39 @@ public class BridgeCarTrafficSummary {
 	}
 
 	private static String identifyBridge(Set<Id<Link>> linksInTheRouteAfter) {
-		if (linksInTheRouteAfter.contains(linkIdCarolaBridgeSouthToNorth) || linksInTheRouteAfter.contains(linkIdCarolaBridgeNorthToSouth)) {
+		if (containsBridgeLink(linksInTheRouteAfter, linkIdCarolaBridgeSouthToNorth) || containsBridgeLink(linksInTheRouteAfter, linkIdCarolaBridgeNorthToSouth)) {
 			return CAROLA_BRIDGE;
 		}
 
-		if (linksInTheRouteAfter.contains(motorwayA4SouthToNorth) || linksInTheRouteAfter.contains(motorwayA4NorthToSouth)) {
+		if (containsBridgeLink(linksInTheRouteAfter, motorwayA4SouthToNorth) || containsBridgeLink(linksInTheRouteAfter, motorwayA4NorthToSouth)) {
 			return ELBE_BRIDGE_A4;
 		}
 
-		if (linksInTheRouteAfter.contains(linkIdFluegelwegBridgeSouthToNorth) || linksInTheRouteAfter.contains(linkIdFluegelwegBridgeNorthToSouth)) {
+		if (containsBridgeLink(linksInTheRouteAfter, linkIdFluegelwegBridgeSouthToNorth) || containsBridgeLink(linksInTheRouteAfter, linkIdFluegelwegBridgeNorthToSouth)) {
 			return FLUEGELWEG_BRIDGE;
 		}
 
-		if (linksInTheRouteAfter.contains(linkIdMarienBridgeSouthToNorth) || linksInTheRouteAfter.contains(linkIdMarienBridgeNorthToSouth)) {
+		if (containsBridgeLink(linksInTheRouteAfter, linkIdMarienBridgeSouthToNorth) || containsBridgeLink(linksInTheRouteAfter, linkIdMarienBridgeNorthToSouth)) {
 			return MARIEN_BRIDGE;
 		}
 
-		if (linksInTheRouteAfter.contains(linkIdAugustusBridgeSouthToNorth) || linksInTheRouteAfter.contains(linkIdAugustusBridgeNorthToSouth)) {
+		if (containsBridgeLink(linksInTheRouteAfter, linkIdAugustusBridgeSouthToNorth) || containsBridgeLink(linksInTheRouteAfter, linkIdAugustusBridgeNorthToSouth)) {
 			return AUGUSTUS_BRIDGE;
 		}
 
-		if (linksInTheRouteAfter.contains(linkIdAlbertBridgeSouthToNorth) || linksInTheRouteAfter.contains(linkIdAlbertBridgeNorthToSouth)) {
+		if (containsBridgeLink(linksInTheRouteAfter, linkIdAlbertBridgeSouthToNorth) || containsBridgeLink(linksInTheRouteAfter, linkIdAlbertBridgeNorthToSouth)) {
 			return ALBERT_BRIDGE;
 		}
 
-		if (linksInTheRouteAfter.contains(linkIdWsbBridgeSouthToNorth) || linksInTheRouteAfter.contains(linkIdWsbBridgeNorthToSouth)) {
+		if (containsBridgeLink(linksInTheRouteAfter, linkIdWsbBridgeSouthToNorth) || containsBridgeLink(linksInTheRouteAfter, linkIdWsbBridgeNorthToSouth)) {
 			return WSB;
 		}
 
-		if (linksInTheRouteAfter.contains(linkIdLoschwitzerBridgeSouthToNorth) || linksInTheRouteAfter.contains(linkIdLoschwitzerBridgeNorthToSouth)) {
+		if (containsBridgeLink(linksInTheRouteAfter, linkIdLoschwitzerBridgeSouthToNorth) || containsBridgeLink(linksInTheRouteAfter, linkIdLoschwitzerBridgeNorthToSouth)) {
 			return BLAUES_WUNDER_BRIDGE;
 		}
 
-		if (linksInTheRouteAfter.contains(linkIdNiederwarthaerBridgeSouthToNorth) || linksInTheRouteAfter.contains(linkIdNiederwarthaerBridgeNorthToSouth)) {
+		if (containsBridgeLink(linksInTheRouteAfter, linkIdNiederwarthaerBridgeSouthToNorth) || containsBridgeLink(linksInTheRouteAfter, linkIdNiederwarthaerBridgeNorthToSouth)) {
 			return "Niederwarthaer Brücke";
 		}
 

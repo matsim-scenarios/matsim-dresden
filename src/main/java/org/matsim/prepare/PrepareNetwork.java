@@ -137,7 +137,7 @@ public class PrepareNetwork implements MATSimAppCommand {
 					Link bikeLink = NetworkUtils.createAndAddLink(network, Id.createLinkId(id), fromNode, toNode, link.getLength(), link.getFreespeed(), link.getCapacity(), 1);
 					bikeLink.setAllowedModes(Set.of(TransportMode.bike));
 					// put the same road name of the original link
-					Object roadName = link.getAttributes().getAsMap().get("name");
+					Object roadName = link.getAttributes().getAttribute("name");
 					if (roadName != null) {
 						bikeLink.getAttributes().putAttribute("name", roadName.toString());
 					}
