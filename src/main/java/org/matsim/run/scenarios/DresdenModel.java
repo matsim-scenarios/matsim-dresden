@@ -170,6 +170,7 @@ public class DresdenModel extends MATSimApplication {
 //		apply inflation factor to distance based fare. fare values are from 10.12.23 / for the whole of 2024.
 //		car cost in this scenario is projected to 2021. Hence, we deflate the pt cost to 2021
 //		according to https://www-genesis.destatis.de/genesis/online?sequenz=tabelleErgebnis&selectionname=61111-0001&startjahr=1991#abreadcrumb (same source as for car cost inflation in google drive)
+//		the following is incorrect and should be 119.3 / 103.1; fortunately this also results in 1.16; if we change price reference years we have to use the division instead of substraction!
 //		Verbraucherpreisindex 2021 to 2024: 103.1 to 119.3 = 16.2 = inflationFactor of 1.16
 //		pt distance cost 2021: cost = (m*distance + b) / inflationFactor = m * inflationFactor * distance + b * inflationFactor
 //		ergo: slope2021 = slope2024/inflationFactor and intercept2021 = intercept2024/inflationFactor
